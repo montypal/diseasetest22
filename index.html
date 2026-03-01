@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hypothesis Testing Quiz</title>
+    <style>
+        body {
+            font-family: 'Comic Sans MS', 'Chalkboard SE', sans-serif; /* Fun, accessible font for junior high */
+            background-color: #fce4ec; /* Light pink/purple background */
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .quiz-container {
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 650px;
+            border: 4px solid #f06292;
+        }
+        h1 {
+            text-align: center;
+            color: #d81b60;
+            font-size: 26px;
+            margin-bottom: 20px;
+            border-bottom: 3px dashed #f48fb1;
+            padding-bottom: 10px;
+        }
+        .question-meta {
+            font-size: 14px;
+            color: #880e4f;
+            margin-bottom: 15px;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+        }
+        .question-text {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #2c3e50;
+            line-height: 1.5;
+        }
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .option-btn {
+            background-color: #f3e5f5;
+            border: 2px solid #ce93d8;
+            padding: 12px 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            font-family: inherit;
+            text-align: left;
+            transition: all 0.2s ease-in-out;
+            color: #4a148c;
+        }
+        .option-btn:hover:not(:disabled) {
+            background-color: #e1bee7;
+            transform: scale(1.02);
+        }
+        .option-btn.selected {
+            background-color: #ab47bc;
+            color: white;
+            border-color: #8e24aa;
+        }
+        .option-btn:disabled {
+            cursor: default;
+        }
+        .feedback {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            display: none;
+            line-height: 1.5;
+            font-size: 15px;
+        }
+        .feedback.correct {
+            background-color: #c8e6c9;
+            color: #1b5e20;
+            border: 2px solid #81c784;
+        }
+        .feedback.incorrect {
+            background-color: #ffcdd2;
+            color: #b71c1c;
+            border: 2px solid #e57373;
+        }
+        .controls {
+            margin-top: 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        button.action-btn {
+            padding: 12px 20px;
+            font-size: 16px;
+            font-family: inherit;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            color: #fff;
+            font-weight: bold;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: opacity 0.2s;
+        }
+        .submit-btn { background-color: #66bb6a; }
+        .next-btn { background-color: #29b6f6; display: none; }
+        .stop-btn { background-color: #ef5350; }
+        button.action-btn:hover:not(:disabled) { opacity: 0.85; }
+        button.action-btn:disabled { background-color: #b0bec5; cursor: not-allowed; box-shadow: none; }
+        
+        #results-container {
+            text-align: center;
+            display: none;
+        }
+        .score-display {
+            font-size: 32px;
+            font-weight: bold;
+            margin: 20px 0;
+            color: #d81b60;
+        }
+        .score-message {
+            font-size: 18px;
+            color: #4a148c;
+            margin-bottom: 25px;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+
+<div class="quiz-container">
+    <div id="quiz-header">
+        <h1>🔍 Error Detectives: Hypothesis Quiz</h1>
+    </div>
+    
+    <div id="quiz-body">
+        <div class="question-meta">
+            <span id="progress-text">Question 1 of 10</span>
+            <span id="score-tracker">Score: 0</span>
+        </div>
+        <div class="question-text" id="question-text">Loading question...</div>
+        
+        <div class="options-container" id="options-container"></div>
+        
+        <div id="feedback-box" class="feedback"></div>
+
+        <div class="controls">
+            <button class="action-btn stop-btn" onclick="stopQuiz()">Stop & Check Score</button>
+            <div id="nav-buttons">
+                <button class="action-btn submit-btn" id="submit-btn" onclick="submitAnswer()" disabled>Submit Answer</button>
+                <button class="action-btn next-btn" id="next-btn" onclick="nextQuestion()">Next Question</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="results-container">
+        <h2>Quiz Complete! 🎉</h2>
+        <div class="score-display">Your Score: <span id="final-score">0</span> / <span id="total-questions">0</span></div>
+        <div class="score-message" id="score-message"></div>
+        <button class="action-btn submit-btn" onclick="location.reload()">Play Again!</button>
+    </div>
+</div>
+
+<script>
+    const originalQuestions = [
+        {
+            question: "You want to know if a new brand of batteries makes your remote control car go faster than the old brand. What is the Null Hypothesis?",
+            options: [
+                "The new batteries make the car go faster.",
+                "The new batteries make the car go slower.",
+                "There is no difference in speed between the old and new batteries.",
+                "The remote control car is broken."
+            ],
+            correctAnswer: 2,
+            explanation: "The Null Hypothesis always assumes the 'boring' outcome—that nothing has changed and there is NO effect or NO difference."
+        },
+        {
+            question: "You think that eating a mint before a math test improves your score. The Null Hypothesis is that the mint does nothing. What is the Alternative Hypothesis?",
+            options: [
+                "Eating a mint has no effect on your math score.",
+                "Eating a mint improves your math test score.",
+                "Math tests are too hard.",
+                "Eating a mint makes your score worse."
+            ],
+            correctAnswer: 1,
+            explanation: "The Alternative Hypothesis is the 'exciting' new idea you are trying to prove—in this case, that the mint actually helps your score!"
+        },
+        {
+            question: "A smoke detector is designed to go off when there is a fire. The Null Hypothesis is 'There is no fire.' If the smoke detector goes off loudly while you are just boiling water (no fire), what kind of error is this?",
+            options: [
+                "Type I Error (False Positive)",
+                "Type II Error (False Negative)",
+                "Type III Error",
+                "No error occurred."
+            ],
+            correctAnswer: 0,
+            explanation: "This is a Type I Error. A Type I Error is a 'False Alarm.' You rejected the null hypothesis (saying there IS a fire) when the null hypothesis was actually true (there was NO fire)."
+        },
+        {
+            question: "A doctor tests a patient for a cold. The Null Hypothesis is that the patient is healthy. The test results say the patient is perfectly healthy, but the patient actually HAS a cold. What kind of error is this?",
+            options: [
+                "Type I Error (False Positive)",
+                "Type II Error (False Negative)",
+                "Alternative Error",
+                "Null Error"
+            ],
+            correctAnswer: 1,
+            explanation: "This is a Type II Error. A Type II error is a 'Miss.' You accepted the null hypothesis (patient is healthy) when it was actually false (they were sick)."
+        },
+        {
+            question: "Which of the following is the best definition of a Type I Error?",
+            options: [
+                "Missing a true discovery.",
+                "A false alarm—believing there is an effect when there isn't one.",
+                "Choosing the wrong Alternative Hypothesis.",
+                "Spilling your science experiment on the floor."
+            ],
+            correctAnswer: 1,
+            explanation: "A Type I Error is a False Positive. It's like crying wolf! You claim something happened, but nothing actually did."
+        },
+        {
+            question: "Your school's email filter deletes an email from your teacher because it thinks it is a spam virus. The email was actually just your homework assignment. If the Null Hypothesis is 'The email is safe', what happened?",
+            options: [
+                "A Type II Error (It missed the virus)",
+                "A Type I Error (False alarm—it thought a safe email was dangerous)",
+                "A Null Error",
+                "A Correct Decision"
+            ],
+            correctAnswer: 1,
+            explanation: "Type I Error! The filter rejected the 'safe' null hypothesis and triggered a false alarm, sending your homework to the trash."
+        },
+        {
+            question: "In a courtroom, a jury is told to assume the defendant is 'Innocent until proven guilty.' This makes 'Innocence' the Null Hypothesis. If a jury accidentally lets a GUILTY person go free, what error did they make?",
+            options: [
+                "Type I Error",
+                "Type II Error",
+                "Alternative Error",
+                "There was no error."
+            ],
+            correctAnswer: 1,
+            explanation: "Type II Error. The jury failed to reject the Null Hypothesis (innocence) even though the Alternative Hypothesis (guilt) was actually true. They missed the crime!"
+        },
+        {
+            question: "You run an experiment to see if talking to your plants makes them grow taller. You conclude that talking DOES make them taller. However, a master gardener later proves it was just the extra sunlight, and talking did nothing. What error did you make?",
+            options: [
+                "Type I Error (False Positive)",
+                "Type II Error (False Negative)",
+                "Alternative Error",
+                "Hypothesis Error"
+            ],
+            correctAnswer: 0,
+            explanation: "Type I Error! You rejected the Null Hypothesis (that talking does nothing) and claimed a grand discovery, but it turned out to be a false alarm."
+        },
+        {
+            question: "Which error is often called a 'False Negative' or a 'Miss'?",
+            options: [
+                "Type I Error",
+                "Type II Error",
+                "Alternative Hypothesis",
+                "Null Hypothesis"
+            ],
+            correctAnswer: 1,
+            explanation: "A Type II Error is a False Negative. It means something was really there (like a disease, or a fire), but your test missed it completely."
+        },
+        {
+            question: "You buy a 'magic' basketball that you think will improve your free-throw shooting. The Null Hypothesis is that the magic ball is no different than a normal ball. After testing it, your shooting is exactly the same. What is the correct conclusion?",
+            options: [
+                "Reject the Null Hypothesis.",
+                "Accept the Alternative Hypothesis.",
+                "Make a Type I Error.",
+                "Fail to reject the Null Hypothesis."
+            ],
+            correctAnswer: 3,
+            explanation: "Since the ball didn't change your shooting, you 'Fail to reject the Null Hypothesis.' You stick with the boring assumption that it's just a regular basketball."
+        }
+    ];
+
+    let testQuestions = [];
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let selectedOptionIndex = null;
+    let questionsAnswered = 0;
+
+    const questionTextEl = document.getElementById('question-text');
+    const optionsContainerEl = document.getElementById('options-container');
+    const feedbackBoxEl = document.getElementById('feedback-box');
+    const submitBtnEl = document.getElementById('submit-btn');
+    const nextBtnEl = document.getElementById('next-btn');
+    const progressTextEl = document.getElementById('progress-text');
+    const scoreTrackerEl = document.getElementById('score-tracker');
+    
+    const quizBodyEl = document.getElementById('quiz-body');
+    const resultsContainerEl = document.getElementById('results-container');
+    const finalScoreEl = document.getElementById('final-score');
+    const totalQuestionsEl = document.getElementById('total-questions');
+
+    // Randomize the order of the questions
+    function shuffleArray(array) {
+        let shuffled = array.slice();
+        for (let i = shuffled.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
+        return shuffled;
+    }
+
+    function initQuiz() {
+        testQuestions = shuffleArray(originalQuestions);
+        currentQuestionIndex = 0;
+        score = 0;
+        questionsAnswered = 0;
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        const currentQ = testQuestions[currentQuestionIndex];
+        questionTextEl.innerText = currentQ.question;
+        
+        optionsContainerEl.innerHTML = '';
+        feedbackBoxEl.style.display = 'none';
+        feedbackBoxEl.className = 'feedback';
+        submitBtnEl.style.display = 'inline-block';
+        submitBtnEl.disabled = true;
+        nextBtnEl.style.display = 'none';
+        selectedOptionIndex = null;
+        
+        progressTextEl.innerText = `Question ${currentQuestionIndex + 1} of ${testQuestions.length}`;
+        scoreTrackerEl.innerText = `Score: ${score}`;
+
+        currentQ.options.forEach((option, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = option;
+            btn.onclick = () => selectOption(index, btn);
+            optionsContainerEl.appendChild(btn);
+        });
+    }
+
+    function selectOption(index, btnEl) {
+        if (submitBtnEl.style.display === 'none') return; // Prevent changing answer after submit
+        selectedOptionIndex = index;
+        
+        const options = document.querySelectorAll('.option-btn');
+        options.forEach(opt => opt.classList.remove('selected'));
+        btnEl.classList.add('selected');
+        
+        submitBtnEl.disabled = false;
+    }
+
+    function submitAnswer() {
+        if (selectedOptionIndex === null) return;
+        
+        const currentQ = testQuestions[currentQuestionIndex];
+        const options = document.querySelectorAll('.option-btn');
+        
+        options.forEach(opt => opt.disabled = true);
+        questionsAnswered++;
+        
+        const isCorrect = selectedOptionIndex === currentQ.correctAnswer;
+
+        if (isCorrect) {
+            score++;
+            options[selectedOptionIndex].style.backgroundColor = '#66bb6a';
+            options[selectedOptionIndex].style.color = '#fff';
+            options[selectedOptionIndex].style.borderColor = '#388e3c';
+            feedbackBoxEl.innerHTML = `<strong>🌟 Awesome! That's correct!</strong><br><br>${currentQ.explanation}`;
+            feedbackBoxEl.classList.add('correct');
+        } else {
+            options[selectedOptionIndex].style.backgroundColor = '#ef5350';
+            options[selectedOptionIndex].style.color = '#fff';
+            options[selectedOptionIndex].style.borderColor = '#d32f2f';
+            
+            options[currentQ.correctAnswer].style.backgroundColor = '#66bb6a';
+            options[currentQ.correctAnswer].style.color = '#fff';
+            options[currentQ.correctAnswer].style.borderColor = '#388e3c';
+            
+            feedbackBoxEl.innerHTML = `<strong>Oops! Not quite.</strong> The correct answer was: <em>${currentQ.options[currentQ.correctAnswer]}</em>.<br><br>${currentQ.explanation}`;
+            feedbackBoxEl.classList.add('incorrect');
+        }
+
+        scoreTrackerEl.innerText = `Score: ${score}`;
+        feedbackBoxEl.style.display = 'block';
+        submitBtnEl.style.display = 'none';
+        
+        if (currentQuestionIndex === testQuestions.length - 1) {
+            nextBtnEl.innerText = "See Final Score!";
+        }
+        nextBtnEl.style.display = 'inline-block';
+    }
+
+    function nextQuestion() {
+        currentQuestionIndex++;
+        if (currentQuestionIndex < testQuestions.length) {
+            loadQuestion();
+        } else {
+            showResults();
+        }
+    }
+
+    function stopQuiz() {
+        showResults();
+    }
+
+    function showResults() {
+        quizBodyEl.style.display = 'none';
+        resultsContainerEl.style.display = 'block';
+        
+        finalScoreEl.innerText = score;
+        totalQuestionsEl.innerText = questionsAnswered;
+        
+        const scoreMessageEl = document.getElementById('score-message');
+        if (questionsAnswered === 0) {
+            scoreMessageEl.innerText = "You haven't answered any questions yet. Try playing a few!";
+        } else {
+            const percentage = (score / questionsAnswered) * 100;
+            if (percentage >= 90) {
+                scoreMessageEl.innerText = "🏆 Amazing! You are a Hypothesis Master!";
+            } else if (percentage >= 70) {
+                scoreMessageEl.innerText = "👍 Great job! You really understand how these errors work.";
+            } else if (percentage >= 50) {
+                scoreMessageEl.innerText = "📚 Good effort! Keep practicing to remember which error is which.";
+            } else {
+                scoreMessageEl.innerText = "💡 Keep studying! A good trick: Type I = False Alarm. Type II = Missed It.";
+            }
+        }
+    }
+
+    // Start the game!
+    initQuiz();
+</script>
+
+</body>
+</html>
